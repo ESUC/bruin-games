@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
+
 const START = "COLD";
 const GOAL = "WARM";
 const blue = "#2774AE";
