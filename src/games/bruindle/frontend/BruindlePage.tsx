@@ -2,7 +2,6 @@
 import {useState } from "react";
 
 export default function BruindlePage() {
-  //game goes here
   const [guess, setGuess] = useState("");
   const [guesses, setGuesses] = useState<string[]>([]);
 
