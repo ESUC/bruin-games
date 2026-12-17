@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
+import { checkWord } from "./checkWord";
+
 const START = "COLD";
 const GOAL = "WARM";
 const blue = "#2774AE";
@@ -15,10 +17,11 @@ export default function WeaverPage() {
   const [ladder, setLadder] = useState([START]);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(false);
   const lastWord = ladder[ladder.length - 1];
   const steps = ladder.length - 1;
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const word = input.toUpperCase();
     if (!/^[A-Z]{4}$/.test(word)) {
@@ -30,9 +33,21 @@ export default function WeaverPage() {
       setError("Change exactly one letter from " + lastWord + ".");
       return;
     }
-    setLadder([...ladder, word]);
-    setInput("");
-    setError("");
+    if (checking) return;
+    setChecking(true);
+    try {
+      if (!(await checkWord(word))) {
+        setError(word + " is not in the word list. Try another word.");
+        return;
+      }
+      setLadder([...ladder, word]);
+      setInput("");
+      setError("");
+    } catch {
+      setError("Couldn't check the word. Please try again.");
+    } finally {
+      setChecking(false);
+    }
   }
 
   function undo() {
@@ -62,11 +77,11 @@ export default function WeaverPage() {
       ) : (
         <form onSubmit={handleSubmit}>
           <div style={{ ...row, flexWrap: "wrap" }}>
-            <input aria-label="Next word" placeholder="Next word" maxLength={4} value={input}
+            <input readOnly={checking} aria-label="Next word" placeholder="Next word" maxLength={4} value={input}
               onChange={(event) => { setInput(event.target.value); setError(""); }}
               style={{ width: 115, padding: 10, fontSize: 18, border: "1px solid #718396", borderRadius: 6 }} />
-            <button type="submit">Add word</button>
-            <button type="button" disabled={steps === 0} onClick={undo}>Undo</button>
+            <button type="submit" disabled={checking}>Add word</button>
+            <button type="button" disabled={checking || steps === 0} onClick={undo}>Undo</button>
           </div>
           {error && <p role="alert">{error}</p>}
         </form>
