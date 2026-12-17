@@ -1,72 +1,76 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
-
 const START = "COLD";
 const GOAL = "WARM";
-const UCLA_BLUE = "#2774AE";
-const UCLA_GOLD = "#FFD100";
+const blue = "#2774AE";
+const row = { display: "flex", justifyContent: "center", gap: 8 };
 const tile = {
-  width: 52, height: 52, display: "grid", placeItems: "center",
-  border: "2px solid #2774AE", borderRadius: 6, fontSize: 26, fontWeight: 700,
+  width: 48, height: 48, display: "grid", placeItems: "center",
+  border: "2px solid #2774AE", borderRadius: 6, backgroundColor: "#eff7fc",
+  color: "#183954", fontSize: 24, fontWeight: 700,
 };
-const row = { display: "flex", gap: 6, justifyContent: "center", marginBottom: 6 };
 
 export default function WeaverPage() {
-  const [ladder, setLadder] = useState<string[]>([START]);
+  const [ladder, setLadder] = useState([START]);
   const [input, setInput] = useState("");
+  const [error, setError] = useState("");
+  const lastWord = ladder[ladder.length - 1];
+  const steps = ladder.length - 1;
 
-  function handleSubmit(event: SubmitEvent) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const word = input.toUpperCase();
-    if (word.length !== 4) return;
+    if (!/^[A-Z]{4}$/.test(word)) {
+      setError("Enter four letters.");
+      return;
+    }
+    const changes = word.split("").filter((letter, i) => letter !== lastWord[i]);
+    if (changes.length !== 1) {
+      setError("Change exactly one letter from " + lastWord + ".");
+      return;
+    }
     setLadder([...ladder, word]);
+    setInput("");
+    setError("");
+  }
+
+  function undo() {
+    setLadder(ladder.slice(0, -1));
+    setError("");
     setInput("");
   }
 
-  // Undo: take the last word off the ladder
-  function undo() {
-    setLadder(ladder.slice(0, -1));
-  }
-
-  const steps = ladder.length - 1;
-  const won = ladder[ladder.length - 1] === GOAL;
-
   return (
-    <main style={{ textAlign: "center", fontFamily: "sans-serif" }}>
-      <h1 style={{ color: UCLA_BLUE, marginBottom: 4 }}>UCLA Weaver</h1>
-      <p style={{ color: "#5F6B7B", marginTop: 0 }}>Change one letter at a time to get from {START} to {GOAL}</p>
-      <p style={{ fontWeight: 700 }}>Steps: {steps}</p>
-
-      {/* each word becomes a row, and each letter becomes a tile */}
-      {ladder.map((word, i) => (
-        <div key={i} style={row}>
-          {word.split("").map((letter, j) => (
-            <div key={j} style={tile}>{letter}</div>
-          ))}
-        </div>
-      ))}
-
-      {won ? (
-        <p style={{ background: UCLA_GOLD, borderRadius: 12, padding: 16, fontWeight: 700, maxWidth: 320, margin: "16px auto" }}>
+    <main style={{ textAlign: "center", padding: "32px 12px", fontFamily: "system-ui, sans-serif" }}>
+      <h1 style={{ color: blue }}>UCLA Weaver</h1>
+      <p style={{ color: "#595959" }}>Change one letter at a time to get from COLD to WARM</p>
+      <p aria-live="polite">Steps: {steps}</p>
+      <ol aria-label="Word ladder" style={{ listStyle: "none", padding: 0 }}>
+        {ladder.map((word, i) => (
+          <li key={i} aria-label={word} style={{ ...row, marginBottom: 8 }}>
+            {word.split("").map((letter, j) => (
+              <span key={j} aria-hidden="true" style={tile}>{letter}</span>
+            ))}
+          </li>
+        ))}
+      </ol>
+      {lastWord === GOAL ? (
+        <strong role="status" style={{ backgroundColor: "#FFD100", color: "#183954", padding: 10, borderRadius: 6 }}>
           You reached {GOAL} in {steps} steps!
-        </p>
+        </strong>
       ) : (
-        <form onSubmit={handleSubmit} style={{ marginTop: 12 }}>
-          <input
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            maxLength={4}
-            placeholder="Next word, press Enter"
-            style={{ padding: "10px 12px", fontSize: 16, borderRadius: 8, border: "2px solid #C9D3DE" }}
-          />
-          {/* type="button" so clicking Undo doesn't also submit the form */}
-          <button type="button" onClick={undo} disabled={steps === 0} style={{ marginLeft: 8, padding: "10px 14px", borderRadius: 8 }}>
-            Undo
-          </button>
+        <form onSubmit={handleSubmit}>
+          <div style={{ ...row, flexWrap: "wrap" }}>
+            <input aria-label="Next word" placeholder="Next word" maxLength={4} value={input}
+              onChange={(event) => { setInput(event.target.value); setError(""); }}
+              style={{ width: 115, padding: 10, fontSize: 18, border: "1px solid #718396", borderRadius: 6 }} />
+            <button type="submit">Add word</button>
+            <button type="button" disabled={steps === 0} onClick={undo}>Undo</button>
+          </div>
+          {error && <p role="alert">{error}</p>}
         </form>
       )}
-
       <p>Goal: {GOAL}</p>
     </main>
   );
